@@ -94,8 +94,34 @@ func initFromDownstream() error {
 	if err == nil {
 		err = store.GetStore().SetIsKotsadmIDGenerated()
 	}
+	if err != nil {
+		return err
+	}
 
-	return err
+	// Reconcile: after a DR restore, the kotsadm-id ConfigMap may have been
+	// regenerated with a new ID (it is excluded from Velero backups), while the
+	// database still holds the original cluster ID. Ensure the ConfigMap matches
+	// the database so that snapshot reporting and other DB lookups succeed.
+	if cmpExists {
+		if err := reconcileKotsadmIDConfigMap(clientset, clusterID); err != nil {
+			return errors.Wrap(err, "failed to reconcile kotsadm-id configmap")
+		}
+	}
+
+	return nil
+}
+
+func reconcileKotsadmIDConfigMap(clientset kubernetes.Interface, clusterID string) error {
+	configMap, err := k8sutil.GetKotsadmIDConfigMap(clientset)
+	if err != nil {
+		return errors.Wrap(err, "failed to get kotsadm-id configmap for reconciliation")
+	}
+	if configMap != nil && configMap.Data["id"] != clusterID {
+		if err := k8sutil.UpdateKotsadmIDConfigMap(clientset, clusterID); err != nil {
+			return errors.Wrap(err, "failed to update kotsadm-id configmap")
+		}
+	}
+	return nil
 }
 
 func GetReporter() Reporter {

@@ -1,6 +1,7 @@
 package reporting
 
 import (
+	"context"
 	"errors"
 	"reflect"
 	"testing"
@@ -8,10 +9,14 @@ import (
 	"github.com/golang/mock/gomock"
 	downstreamtypes "github.com/replicatedhq/kots/pkg/api/downstream/types"
 	apptypes "github.com/replicatedhq/kots/pkg/app/types"
+	"github.com/replicatedhq/kots/pkg/k8sutil"
 	"github.com/replicatedhq/kots/pkg/store"
 	mock_store "github.com/replicatedhq/kots/pkg/store/mock"
 	velerov1 "github.com/vmware-tanzu/velero/pkg/apis/velero/v1"
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/kubernetes/fake"
 )
 
 func Test_getSnapshotReport(t *testing.T) {
@@ -162,6 +167,71 @@ func Test_getSnapshotReport(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("getSnapshotReport() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func Test_reconcileKotsadmIDConfigMap(t *testing.T) {
+	type args struct {
+		clientset kubernetes.Interface
+		clusterID string
+	}
+	tests := []struct {
+		name           string
+		args           args
+		wantErr        bool
+		wantConfigMapID string
+	}{
+		{
+			name: "configmap matches cluster id - no change",
+			args: args{
+				clientset: fake.NewSimpleClientset(&corev1.ConfigMap{
+					ObjectMeta: metav1.ObjectMeta{Name: k8sutil.KotsadmIDConfigMapName},
+					Data:       map[string]string{"id": "cluster-id-123"},
+				}),
+				clusterID: "cluster-id-123",
+			},
+			wantErr:         false,
+			wantConfigMapID: "cluster-id-123",
+		},
+		{
+			name: "configmap id mismatch - updates to cluster id",
+			args: args{
+				clientset: fake.NewSimpleClientset(&corev1.ConfigMap{
+					ObjectMeta: metav1.ObjectMeta{Name: k8sutil.KotsadmIDConfigMapName},
+					Data:       map[string]string{"id": "new-generated-id"},
+				}),
+				clusterID: "old-restored-cluster-id",
+			},
+			wantErr:         false,
+			wantConfigMapID: "old-restored-cluster-id",
+		},
+		{
+			name: "configmap does not exist - no error",
+			args: args{
+				clientset: fake.NewSimpleClientset(),
+				clusterID: "cluster-id-123",
+			},
+			wantErr: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := reconcileKotsadmIDConfigMap(tt.args.clientset, tt.args.clusterID)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("reconcileKotsadmIDConfigMap() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if tt.wantConfigMapID != "" {
+				cm, err := tt.args.clientset.CoreV1().ConfigMaps("").Get(context.TODO(), k8sutil.KotsadmIDConfigMapName, metav1.GetOptions{})
+				if err != nil {
+					t.Errorf("failed to get configmap after reconcile: %v", err)
+					return
+				}
+				if cm.Data["id"] != tt.wantConfigMapID {
+					t.Errorf("configmap id = %v, want %v", cm.Data["id"], tt.wantConfigMapID)
+				}
 			}
 		})
 	}
