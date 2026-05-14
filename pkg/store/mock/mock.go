@@ -1874,6 +1874,20 @@ func (mr *MockStoreMockRecorder) UpdateAppVersion(appID, sequence, baseSequence,
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateAppVersion", reflect.TypeOf((*MockStore)(nil).UpdateAppVersion), appID, sequence, baseSequence, filesInDir, source, skipPreflights, renderer)
 }
 
+// UpdateClusterID mocks base method.
+func (m *MockStore) UpdateClusterID(oldClusterID, newClusterID string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateClusterID", oldClusterID, newClusterID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpdateClusterID indicates an expected call of UpdateClusterID.
+func (mr *MockStoreMockRecorder) UpdateClusterID(oldClusterID, newClusterID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateClusterID", reflect.TypeOf((*MockStore)(nil).UpdateClusterID), oldClusterID, newClusterID)
+}
+
 // UpdateDownstreamDeployStatus mocks base method.
 func (m *MockStore) UpdateDownstreamDeployStatus(appID, clusterID string, sequence int64, isError bool, output types0.DownstreamOutput) error {
 	m.ctrl.T.Helper()
@@ -4066,6 +4080,20 @@ func (m *MockClusterStore) SetInstanceSnapshotTTL(clusterID, snapshotTTL string)
 func (mr *MockClusterStoreMockRecorder) SetInstanceSnapshotTTL(clusterID, snapshotTTL interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetInstanceSnapshotTTL", reflect.TypeOf((*MockClusterStore)(nil).SetInstanceSnapshotTTL), clusterID, snapshotTTL)
+}
+
+// UpdateClusterID mocks base method.
+func (m *MockClusterStore) UpdateClusterID(oldClusterID, newClusterID string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateClusterID", oldClusterID, newClusterID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpdateClusterID indicates an expected call of UpdateClusterID.
+func (mr *MockClusterStoreMockRecorder) UpdateClusterID(oldClusterID, newClusterID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateClusterID", reflect.TypeOf((*MockClusterStore)(nil).UpdateClusterID), oldClusterID, newClusterID)
 }
 
 // MockInstallationStore is a mock of InstallationStore interface.

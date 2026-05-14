@@ -187,3 +187,49 @@ func (s *KOTSStore) SetInstanceSnapshotSchedule(clusterID string, snapshotSchedu
 
 	return nil
 }
+
+func (s *KOTSStore) UpdateClusterID(oldClusterID string, newClusterID string) error {
+	logger.Debug("Updating cluster ID",
+		zap.String("oldClusterID", oldClusterID),
+		zap.String("newClusterID", newClusterID))
+
+	db := persistence.MustGetDBSession()
+	statements := []gorqlite.ParameterizedStatement{
+		{
+			Query:     `update cluster set id = ? where id = ?`,
+			Arguments: []interface{}{newClusterID, oldClusterID},
+		},
+		{
+			Query:     `update app_downstream set cluster_id = ? where cluster_id = ?`,
+			Arguments: []interface{}{newClusterID, oldClusterID},
+		},
+		{
+			Query:     `update app_downstream_version set cluster_id = ? where cluster_id = ?`,
+			Arguments: []interface{}{newClusterID, oldClusterID},
+		},
+		{
+			Query:     `update scheduled_instance_snapshots set cluster_id = ? where cluster_id = ?`,
+			Arguments: []interface{}{newClusterID, oldClusterID},
+		},
+		{
+			Query:     `update app_downstream_output set cluster_id = ? where cluster_id = ?`,
+			Arguments: []interface{}{newClusterID, oldClusterID},
+		},
+		{
+			Query:     `update user_cluster set cluster_id = ? where cluster_id = ?`,
+			Arguments: []interface{}{newClusterID, oldClusterID},
+		},
+	}
+
+	wrs, err := db.WriteParameterized(statements)
+	if err != nil {
+		return fmt.Errorf("failed to write: %v", err)
+	}
+	for _, wr := range wrs {
+		if wr.Err != nil {
+			return fmt.Errorf("failed to write: %v", wr.Err)
+		}
+	}
+
+	return nil
+}

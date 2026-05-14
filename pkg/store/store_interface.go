@@ -220,6 +220,7 @@ type ClusterStore interface {
 	CreateNewCluster(userID string, isAllUsers bool, title string, token string) (clusterID string, err error)
 	SetInstanceSnapshotTTL(clusterID string, snapshotTTL string) error
 	SetInstanceSnapshotSchedule(clusterID string, snapshotSchedule string) error
+	UpdateClusterID(oldClusterID string, newClusterID string) error
 }
 
 type InstallationStore interface {
